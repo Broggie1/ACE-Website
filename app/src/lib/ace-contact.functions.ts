@@ -23,7 +23,7 @@ export const submitAceContact = createServerFn({method:"POST"}).validator(contac
   const from = env.ACE_FROM_EMAIL;
   const key = env.RESEND_API_KEY;
   if (!recipients.length || !from || !key || (!preview && !production)) throw new Error("Contact service is temporarily unavailable.");
-  if (preview && data.email.toLowerCase() !== test?.toLowerCase()) throw new Error("Preview is restricted to the authorised test email.");
+  if (preview && test?.toLowerCase() !== "info@verdewave.co.uk") throw new Error("Preview email routing is not configured.");
   let reference = crypto.randomUUID().slice(0,8).toUpperCase();
   if (production) {
     const response = await fetch("https://solarsearch-app.vercel.app/api/public/ace-contact",{
