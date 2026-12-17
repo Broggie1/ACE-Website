@@ -20,8 +20,8 @@ export const submitAceContact = createServerFn({method:"POST"}).validator(contac
   const production = env.VERCEL_ENV === "production";
   const test = env.ACE_TEST_RECIPIENT?.trim();
   const recipients = preview ? (test ? [test] : []) : production ? (env.ACE_CONTACT_RECIPIENTS || "").split(",").map(x=>x.trim()).filter(Boolean) : [];
-  const from = env.ACE_FROM_EMAIL;
-  const key = env.RESEND_API_KEY;
+  const from = env.ACE_FROM_EMAIL?.trim();
+  const key = env.RESEND_API_KEY?.trim();
   if (!recipients.length || !from || !key || (!preview && !production)) throw new Error("Contact service is temporarily unavailable.");
   if (preview && test?.toLowerCase() !== "info@verdewave.co.uk") throw new Error("Preview email routing is not configured.");
   let reference = crypto.randomUUID().slice(0,8).toUpperCase();
@@ -38,7 +38,7 @@ export const submitAceContact = createServerFn({method:"POST"}).validator(contac
       method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
       body:JSON.stringify({from,to,subject,text:body,reply_to:replyTo}),signal:AbortSignal.timeout(12000),
     });
-    if (!response.ok) throw new Error("Email delivery service is temporarily unavailable.");
+    if (!response.ok) { const failure = await response.json().catch(()=>({})); const code = typeof failure.name === "string" && /^[a-z_]{1,80}$/.test(failure.name) ? failure.name : "unknown"; console.error("ACE email provider rejected request", response.status, code); throw new Error(preview ? `Preview email delivery failed (${response.status}: ${code}).` : "Email delivery service is temporarily unavailable."); }
   };
   const label = preview ? "[QA] " : "";
   const body = ["Reference: "+reference,"Name: "+data.name,"Email: "+data.email,"Organisation: "+data.organisation,"Type: "+data.enquiryType,"Postcode: "+data.postcode,"","Message:",data.message].join("\n");
